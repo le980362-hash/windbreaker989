@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wind Breaker Mobile</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; font-family: 'Arial', sans-serif; touch-action: none; }
+        canvas { display: block; }
+        #ui {
+            position: absolute; top: 10%; left: 0; width: 100%; text-align: center;
+            color: white; pointer-events: none;
+        }
+        .speed-text { 
+            font-size: 60px; font-weight: bold; font-style: italic; 
+            color: #00ffff; text-shadow: 0 0 20px rgba(0,255,255,0.8);
+        }
+        .instruction { font-size: 18px; opacity: 0.8; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div id="ui">
+        <div class="speed-text"><span id="speedVal">0</span> <small style="font-size: 20px;">KM/H</small></div>
+<p id="guide" class="instruction">CHẠM VÀ GIỮ ĐỂ TĂNG TỐC</p>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const speedEl = document.getElementById('speedVal');
+
+let width, height;
+let speed = 0;
+let targetSpeed = 0;
+let particles = [];
+let isPressing = false;
+
+function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+}
+window.addEventListener('touchstart', (e) => { 
+    e.preventDefault(); 
+    isPressing = true; 
+    document.getElementById('guide').style.opacity = '0'; // Lệnh này làm mất chữ khi chạm
+}, {passive: false});
+
+
+// HỖ TRỢ ĐIỆN THOẠI (TOUCH)
+window.addEventListener('touchstart', (e) => { e.preventDefault(); isPressing = true; }, {passive: false});
+window.addEventListener('touchend', () => { isPressing = false; });
+
+// HỖ TRỢ MÁY TÍNH (MOUSE/KEYBOARD)
+window.addEventListener('mousedown', () => { isPressing = true; });
+window.addEventListener('mouseup', () => { isPressing = false; });
+window.addEventListener('keydown', (e) => { if(e.code === 'Space') isPressing = true; });
+window.addEventListener('keyup', (e) => { if(e.code === 'Space') isPressing = false; });
+
+function update() {
+    if(isPressing) {
+        targetSpeed = 180; // Tốc độ tối đa
+        speed += (targetSpeed - speed) * 0.04;
+    } else {
+        targetSpeed = 0;
+        speed += (targetSpeed - speed) * 0.02;
+    }
+    
+    speedEl.innerText = Math.floor(speed * 2.5);
+
+    // Tạo hiệu ứng gió khi chạy nhanh
+    if(speed > 5) {
+        let count = Math.floor(speed / 8);
+        for(let i = 0; i < count; i++) {
+            particles.push({
+                x: width / 2,
+                y: height / 2,
+                // Tạo hướng bắn ra từ tâm
+                vx: (Math.random() - 0.5) * (speed * 0.6),
+                vy: (Math.random() - 0.5) * (speed * 0.6),
+                life: 1,
+                w: Math.random() * 3 + 1
+            });
+        }
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        let p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.02;
+        if(p.life <= 0) particles.splice(i, 1);
+    }
+}
+
+function draw() {
+    // Rung màn hình dựa trên tốc độ
+    let shake = (speed / 25);
+    let sx = (Math.random() - 0.5) * shake;
+    let sy = (Math.random() - 0.5) * shake;
+    
+    ctx.setTransform(1, 0, 0, 1, sx, sy);
+    
+    // Vẽ nền mờ dần để tạo hiệu ứng lưu ảnh (Ghosting)
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+    ctx.fillRect(0, 0, width, height);
+});
+
+// Thay thế đoạn vẽ vệt gió cũ bằng đoạn này
+particles.forEach(p => {
+    ctx.strokeStyle = `rgba(0, 255, 255, ${p.life})`; // Màu xanh neon cho chất
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    // Kéo dài vệt gió dựa trên tốc độ hiện tại
+    ctx.lineTo(p.x - p.vx * 2, p.y - p.vy * 2); 
+    ctx.stroke();
+});
+
+    });
+
+    // Hiệu ứng hào quang (Aura) cho người chơi
+ctx.shadowBlur = speed / 2;
+ctx.shadowColor = "cyan";
+ctx.fillStyle = "#fff";
+ctx.fillRect(width/2 - 5, height/2 - 20, 10, 40); // Hình chữ nhật đứng thay cho người đạp xe
+
+    ctx.shadowBlur = 0;
+
+    requestAnimationFrame(draw);
+}
+
+// Chạy vòng lặp update riêng để ổn định tốc độ
+setInterval(update, 1000/60);
+draw();
+</script>
+</body>
+</html>
